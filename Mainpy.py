@@ -40,8 +40,10 @@ except ImportError:
         r"  .venv\Scripts\python Mainpy.py"
     )
 
+from textos import LANGUAGES, language, set_language, tr
+
 APP_NAME = "WallChanger"
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 CONFIG_PATH = Path.home() / ".wallchanger" / "config.json"
 ASSETS = Path(__file__).resolve().parent / "assets"
 ICON_PATH = ASSETS / "icon.png"
@@ -172,9 +174,9 @@ def parse_hotkey(text):
     """'Ctrl+Alt+W' -> (modificadores, tecla) como los pide Windows."""
     *names, key = text.split("+")
     if key not in KEYS or any(name not in MODIFIERS for name in names):
-        raise ValueError("Usa letras, números, F1 a F12 o Espacio.")
+        raise ValueError(tr("Usa letras, números, F1 a F12 o Espacio."))
     if not set(names) - {"Shift"} and not (key[0] == "F" and len(key) > 1):
-        raise ValueError("Incluye Ctrl, Alt o Win.")
+        raise ValueError(tr("Incluye Ctrl, Alt o Win."))
     modifiers = 0
     for name in names:
         modifiers |= MODIFIERS[name]
@@ -263,6 +265,7 @@ DEFAULT_CONFIG = {
     "position": [0.5, 1.0],     # 0..1 dentro de la pantalla: centro, abajo
     "animation": "cordillera",  # una de ANIMATIONS
     "speed": 1.0,               # 2.0 = el doble de rápido
+    "language": None,           # "es", "en" o None = el de Windows
 }
 
 
@@ -287,6 +290,8 @@ def valid_setting(key, value):
         x, y = value
         return [min(max(float(x), 0.0), 1.0), min(max(float(y), 0.0), 1.0)]
     if key == "animation" and value not in ANIMATIONS:
+        raise ValueError(value)
+    if key == "language" and value is not None and value not in LANGUAGES:
         raise ValueError(value)
     if key == "speed":
         return min(max(float(value), MIN_SPEED), MAX_SPEED)
@@ -623,7 +628,7 @@ class Popup(QWidget):
             self.current = os.path.normcase(get_wallpaper())
             self.closing.start(CONFIRM_MS)
         else:
-            self.message = "No se pudo usar esta imagen. Prueba con otra."
+            self.message = tr("No se pudo usar esta imagen. Prueba con otra.")
         self.update()
 
     # Teclado y mouse -----------------------------------------------------
@@ -770,7 +775,7 @@ class Popup(QWidget):
             if image in self.photos and peak > 0.5:
                 painter.setPen(STONE)
                 painter.setFont(font(12))
-                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, "No se puede leer")
+                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, tr("No se puede leer"))
         if opacity > 0.5:
             self.targets.append((rect, lambda: self.apply(index)))
 
@@ -793,12 +798,13 @@ class Popup(QWidget):
             image = self.images[self.selected]
             text = os.path.splitext(os.path.basename(image[0]))[0]
             in_use = os.path.normcase(image[0]) == self.current
-            detail = "En uso" if in_use else f"{self.selected + 1} de {len(self.images)}"
+            detail = tr("En uso") if in_use else tr(
+                "{n} de {total}", n=self.selected + 1, total=len(self.images))
         elif self.app.folder_missing:
-            text, detail = "No encuentro tu carpeta de fondos", "Elegir otra"
+            text, detail = tr("No encuentro tu carpeta de fondos"), tr("Elegir otra")
             action = self.empty_action
         else:
-            text, detail = "Tu carpeta está vacía. Agrega un PNG o JPG", "Abrir carpeta"
+            text, detail = tr("Tu carpeta está vacía. Agrega un PNG o JPG"), tr("Abrir carpeta")
             action = self.empty_action
 
         strong, quiet = font(13, QFont.Weight.DemiBold), font(12)
@@ -875,6 +881,8 @@ QPushButton:focus { border: 2px solid #17191D; padding: 5px 13px; }
 QPushButton:checked { background: #17191D; color: #ECEDF1; border-color: #17191D; }
 QPushButton:checked:focus { border: 2px solid #8A8F9B; }
 QWidget#screen { background: #D3D6DD; border-radius: 8px; }
+QPushButton#language { padding: 3px 9px; font-size: 12px; }
+QPushButton#language:focus { padding: 2px 8px; }
 QPushButton#cell { padding: 0; border-radius: 4px; border-color: #C3C7D0; }
 QPushButton#cell:focus { padding: 0; }
 QCheckBox { spacing: 8px; min-height: 26px; }
@@ -905,6 +913,11 @@ def label(text, name=""):
     return result
 
 
+def hotkey_text(hotkey):
+    """El atajo como se lee; «Espacio» es su nombre interno en los dos idiomas."""
+    return hotkey.replace("Espacio", tr("Espacio"))
+
+
 def path_label(path):
     """Una ruta en una sola línea; si es larga se acorta por el medio."""
     result = label(QFontMetricsF(font(13)).elidedText(
@@ -915,7 +928,8 @@ def path_label(path):
 
 
 def speed_text(speed):
-    return f"{speed:g}×".replace(".", ",")
+    text = f"{speed:g}×"
+    return text.replace(".", ",") if language() == "es" else text
 
 
 def button(text, action, name=""):
@@ -945,6 +959,7 @@ class App(QWidget):
         QGuiApplication.styleHints().setColorScheme(Qt.ColorScheme.Light)
         super().__init__()
         self.config = load_config()
+        set_language(self.config["language"])
         self.images = None
         self.folder_missing = False
         self.capturing = False
@@ -968,8 +983,9 @@ class App(QWidget):
             self.start()
             if not quiet and self.hotkey.thread:
                 self.tray.showMessage(
-                    "WallChanger está activo",
-                    f"Pulsa {self.config['hotkey']} para elegir tu fondo.",
+                    tr("WallChanger está activo"),
+                    tr("Pulsa {atajo} para elegir tu fondo.",
+                       atajo=hotkey_text(self.config["hotkey"])),
                     self.windowIcon(), 4000)
         else:
             self.show_permission()
@@ -979,18 +995,22 @@ class App(QWidget):
     def make_tray(self):
         """El icono junto al reloj. Un clic abre el pop-up; clic derecho, el menú."""
         self.menu = QMenu()
-        choose = self.menu.addAction("Elegir fondo")
-        # Espera a que el menú se cierre, para que no le quite el foco al pop-up.
-        choose.triggered.connect(lambda: QTimer.singleShot(0, self.popup.open_popup))
-        self.menu.setDefaultAction(choose)
-        self.menu.addAction("Abrir carpeta de fondos").triggered.connect(self.open_folder)
-        self.menu.addAction("Ajustes").triggered.connect(self.show_settings)
-        self.menu.addSeparator()
-        self.menu.addAction("Salir de WallChanger").triggered.connect(self.quit)
+        self.fill_menu()
         tray = QSystemTrayIcon(self.windowIcon(), self)
         tray.setContextMenu(self.menu)
         tray.activated.connect(self.on_tray)
         return tray
+
+    def fill_menu(self):
+        self.menu.clear()
+        choose = self.menu.addAction(tr("Elegir fondo"))
+        # Espera a que el menú se cierre, para que no le quite el foco al pop-up.
+        choose.triggered.connect(lambda: QTimer.singleShot(0, self.popup.open_popup))
+        self.menu.setDefaultAction(choose)
+        self.menu.addAction(tr("Abrir carpeta de fondos")).triggered.connect(self.open_folder)
+        self.menu.addAction(tr("Ajustes")).triggered.connect(self.show_settings)
+        self.menu.addSeparator()
+        self.menu.addAction(tr("Salir de WallChanger")).triggered.connect(self.quit)
 
     def on_tray(self, reason):
         if reason != QSystemTrayIcon.ActivationReason.Trigger:
@@ -1000,7 +1020,7 @@ class App(QWidget):
             self.popup.toggle()
 
     def update_tray(self):
-        self.tray.setToolTip(f"{APP_NAME} {__version__} ({self.config['hotkey']})")
+        self.tray.setToolTip(f"{APP_NAME} {__version__} ({hotkey_text(self.config['hotkey'])})")
 
     def new_page(self, title):
         if self.page:
@@ -1020,9 +1040,32 @@ class App(QWidget):
                                             Qt.TransformationMode.SmoothTransformation)
             picture.setDevicePixelRatio(ratio)
             logo.setPixmap(picture)
-        layout.addLayout(row(logo, label(title, "title"), None))
+        layout.addLayout(row(logo, label(title, "title"), None, *self.language_buttons()))
         self.outer.addWidget(self.page)
         return layout
+
+    def language_buttons(self):
+        group = QButtonGroup(self.page)
+        for code, name in LANGUAGES.items():
+            choice = button(code.upper(), lambda code=code: self.change_language(code),
+                            "language")
+            choice.setCheckable(True)
+            choice.setChecked(code == language())
+            choice.setToolTip(name)
+            choice.setAccessibleName(name)
+            group.addButton(choice)
+        return group.buttons()
+
+    def change_language(self, code):
+        self.config["language"] = code
+        set_language(code)
+        self.fill_menu()
+        self.update_tray()
+        if self.started:
+            self.save()
+            self.show_settings()
+        else:  # sin permiso todavía no se guarda nada en el equipo
+            self.show_permission()
 
     def present(self):
         self.show()
@@ -1035,23 +1078,26 @@ class App(QWidget):
         pictures = QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.PicturesLocation)
         folder = Path(pictures) / APP_NAME
-        layout = self.new_page("Tu carpeta de fondos")
+        layout = self.new_page(tr("Tu carpeta de fondos"))
         layout.addSpacing(8)
-        layout.addWidget(label(
+        layout.addWidget(label(tr(
             "WallChanger necesita tu permiso para crear una carpeta y leer las imágenes "
-            "que pongas en ella. No revisa ninguna otra carpeta."))
+            "que pongas en ella. No revisa ninguna otra carpeta.")))
         layout.addSpacing(6)
-        layout.addWidget(label("Se creará en:", "note"))
+        layout.addWidget(label(tr("Se creará en:"), "note"))
         layout.addWidget(path_label(str(folder)))
         layout.addSpacing(14)
+        allow = button(tr("Permitir y crear carpeta"),
+                       lambda: self.accept_folder(folder), "main")
         layout.addLayout(row(
-            button("Permitir y crear carpeta", lambda: self.accept_folder(folder), "main"),
-            button("Elegir otra…", self.choose_folder),
-            button("No permitir", self.quit), None))
+            allow,
+            button(tr("Elegir otra…"), self.choose_folder),
+            button(tr("No permitir"), self.quit), None))
+        allow.setFocus()  # y no el selector de idioma, que va antes
         self.present()
 
     def choose_folder(self):
-        chosen = QFileDialog.getExistingDirectory(self, "Carpeta para tus fondos")
+        chosen = QFileDialog.getExistingDirectory(self, tr("Carpeta para tus fondos"))
         if chosen:
             self.accept_folder(Path(chosen))
 
@@ -1063,7 +1109,8 @@ class App(QWidget):
             save_config(self.config)
         except OSError as error:
             self.config["folder"] = previous
-            QMessageBox.critical(self, APP_NAME, f"No se pudo usar esa carpeta.\n\n{error}")
+            QMessageBox.critical(
+                self, APP_NAME, tr("No se pudo usar esa carpeta.") + f"\n\n{error}")
             return
         if self.started:
             self.watch_folder()
@@ -1081,7 +1128,7 @@ class App(QWidget):
         self.scanner.start()
         if not self.hotkey.start(self.config["hotkey"]):
             self.show_settings()
-            self.status.setText(TAKEN_NOTE)
+            self.status.setText(tr(TAKEN_NOTE))
 
     # Carpeta -------------------------------------------------------------
 
@@ -1098,9 +1145,10 @@ class App(QWidget):
 
     def count_text(self):
         if self.folder_missing:
-            return "Esta carpeta ya no existe. Elige otra."
+            return tr("Esta carpeta ya no existe. Elige otra.")
         total = len(self.images or [])
-        return "1 imagen detectada" if total == 1 else f"{total} imágenes detectadas"
+        return tr("1 imagen detectada") if total == 1 else tr(
+            "{n} imágenes detectadas", n=total)
 
     def open_folder(self):
         try:
@@ -1116,37 +1164,39 @@ class App(QWidget):
         layout = self.new_page(APP_NAME)
 
         layout.addSpacing(8)
-        layout.addWidget(label("Carpeta de fondos", "section"))
+        layout.addWidget(label(tr("Carpeta de fondos"), "section"))
         layout.addWidget(path_label(self.config["folder"]))
         self.count = label(self.count_text(), "note")
         layout.addWidget(self.count)
-        layout.addLayout(row(button("Abrir carpeta", self.open_folder),
-                             button("Cambiar carpeta…", self.choose_folder), None))
+        open_folder = button(tr("Abrir carpeta"), self.open_folder)
+        layout.addLayout(row(open_folder,
+                             button(tr("Cambiar carpeta…"), self.choose_folder), None))
+        open_folder.setFocus()
 
         layout.addSpacing(14)
-        layout.addWidget(label("Atajo de teclado", "section"))
-        self.shortcut = label(self.config["hotkey"])
+        layout.addWidget(label(tr("Atajo de teclado"), "section"))
+        self.shortcut = label(hotkey_text(self.config["hotkey"]))
         self.shortcut.setWordWrap(False)
         layout.addLayout(row(self.shortcut, None,
-                             button("Cambiar atajo", self.begin_capture)))
+                             button(tr("Cambiar atajo"), self.begin_capture)))
 
         layout.addSpacing(14)
-        layout.addWidget(label("Posición del pop-up", "section"))
+        layout.addWidget(label(tr("Posición del pop-up"), "section"))
         self.add_position_controls(layout)
         layout.addSpacing(14)
-        layout.addWidget(label("Animación", "section"))
+        layout.addWidget(label(tr("Animación"), "section"))
         self.add_animation_controls(layout)
 
         layout.addSpacing(14)
-        startup = QCheckBox("Abrir WallChanger al iniciar Windows")
+        startup = QCheckBox(tr("Abrir WallChanger al iniciar Windows"))
         startup.setChecked(starts_with_windows())
         startup.clicked.connect(lambda checked: self.change_startup(startup, checked))
         layout.addWidget(startup)
 
         layout.addSpacing(12)
-        self.status = label(RUNNING_NOTE, "note")
+        self.status = label(tr(RUNNING_NOTE), "note")
         layout.addWidget(self.status)
-        layout.addLayout(row(None, button("Salir de WallChanger", self.quit)))
+        layout.addLayout(row(None, button(tr("Salir de WallChanger"), self.quit)))
         self.present()
 
     def change_startup(self, box, enabled):
@@ -1154,10 +1204,11 @@ class App(QWidget):
             set_start_with_windows(enabled)
         except OSError as error:
             box.setChecked(not enabled)
-            self.status.setText(f"No se pudo cambiar el inicio con Windows: {error}")
+            self.status.setText(tr(
+                "No se pudo cambiar el inicio con Windows: {error}", error=error))
             return
-        self.status.setText("Se abrirá al iniciar Windows." if enabled
-                            else "Ya no se abrirá al iniciar Windows.")
+        self.status.setText(tr("Se abrirá al iniciar Windows.") if enabled
+                            else tr("Ya no se abrirá al iniciar Windows."))
 
     def add_position_controls(self, layout):
         """Una pantalla en miniatura: cada casilla es un lugar del pop-up."""
@@ -1171,16 +1222,16 @@ class App(QWidget):
             cell = button("", lambda value=value: self.change("position", value), "cell")
             cell.setCheckable(True)
             cell.setFixedSize(46, 26)
-            cell.setToolTip(name)
-            cell.setAccessibleName(name)
+            cell.setToolTip(tr(name))
+            cell.setAccessibleName(tr(name))
             self.cells.addButton(cell, index)
             grid.addWidget(cell, index // 3, index % 3)
         self.place_name = label("")
         text = QVBoxLayout()
         text.addStretch(1)
         text.addWidget(self.place_name)
-        text.addWidget(label("El pop-up entra desde ese borde. También puedes "
-                             "arrastrarlo a cualquier lugar.", "note"))
+        text.addWidget(label(tr("El pop-up entra desde ese borde. También puedes "
+                                "arrastrarlo a cualquier lugar."), "note"))
         text.addStretch(1)
         line = row(screen)
         line.setSpacing(16)
@@ -1199,14 +1250,14 @@ class App(QWidget):
         for cell in self.cells.buttons():
             cell.setChecked(self.cells.id(cell) == chosen)
         self.cells.setExclusive(chosen >= 0)
-        self.place_name.setText(list(POSITIONS)[chosen] if chosen >= 0 else "Lugar propio")
+        self.place_name.setText(tr(list(POSITIONS)[chosen]) if chosen >= 0 else tr("Lugar propio"))
 
     def add_animation_controls(self, layout):
         grid = QGridLayout()
         grid.setSpacing(8)
         styles = QButtonGroup(self.page)
         for index, (style, name) in enumerate(ANIMATIONS.items()):
-            choice = button(name, lambda style=style: self.change("animation", style))
+            choice = button(tr(name), lambda style=style: self.change("animation", style))
             choice.setCheckable(True)
             choice.setChecked(style == self.config["animation"])
             styles.addButton(choice)
@@ -1214,7 +1265,7 @@ class App(QWidget):
         layout.addLayout(grid)
 
         slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setAccessibleName("Velocidad de la animación")
+        slider.setAccessibleName(tr("Velocidad de la animación"))
         slider.setRange(round(MIN_SPEED / SPEED_STEP), round(MAX_SPEED / SPEED_STEP))
         slider.setPageStep(1)
         slider.setValue(round(self.config["speed"] / SPEED_STEP))
@@ -1229,14 +1280,15 @@ class App(QWidget):
             lambda value: slider.isSliderDown() or self.change("speed", value * SPEED_STEP))
         slider.sliderReleased.connect(
             lambda: self.change("speed", slider.value() * SPEED_STEP))
-        speed = label("Velocidad")
+        speed = label(tr("Velocidad"))
         speed.setWordWrap(False)
         line = row(speed, slider, amount)
         line.setStretch(1, 1)
         layout.addLayout(line)
         if not animations_enabled():
-            layout.addWidget(label("Windows tiene desactivados los efectos de animación, "
-                                   "así que no verás movimiento.", "note"))
+            layout.addWidget(label(tr(
+                "Windows tiene desactivados los efectos de animación, "
+                "así que no verás movimiento."), "note"))
 
     def change(self, key, value):
         """Guarda un ajuste del pop-up y lo enseña."""
@@ -1254,15 +1306,16 @@ class App(QWidget):
         try:
             save_config(self.config)
         except OSError as error:
-            QMessageBox.critical(self, APP_NAME, f"No se guardaron los ajustes.\n\n{error}")
+            QMessageBox.critical(
+                self, APP_NAME, tr("No se guardaron los ajustes.") + f"\n\n{error}")
 
     # Cambio de atajo -----------------------------------------------------
 
     def begin_capture(self):
         self.hotkey.stop()  # para poder volver a pulsar el atajo actual
         self.capturing = True
-        self.shortcut.setText("Pulsa el nuevo atajo…")
-        self.status.setText("Esc para cancelar.")
+        self.shortcut.setText(tr("Pulsa el nuevo atajo…"))
+        self.status.setText(tr("Esc para cancelar."))
         self.grabKeyboard()
 
     def keyPressEvent(self, event):
@@ -1290,23 +1343,24 @@ class App(QWidget):
             self.status.setText(str(error))
             return
         if not accepted:
-            self.status.setText(f"{hotkey} ya está en uso. Prueba otro.")
+            self.status.setText(tr(
+                "{atajo} ya está en uso. Prueba otro.", atajo=hotkey_text(hotkey)))
             return
         self.config["hotkey"] = hotkey
         self.save()
         self.update_tray()
         self.end_capture(restart=False)
-        self.status.setText("Atajo guardado.")
+        self.status.setText(tr("Atajo guardado."))
 
     def end_capture(self, restart=True):
         if not self.capturing:
             return
         self.capturing = False
         self.releaseKeyboard()
-        self.shortcut.setText(self.config["hotkey"])
-        self.status.setText(RUNNING_NOTE)
+        self.shortcut.setText(hotkey_text(self.config["hotkey"]))
+        self.status.setText(tr(RUNNING_NOTE))
         if restart and not self.hotkey.start(self.config["hotkey"]):
-            self.status.setText(TAKEN_NOTE)
+            self.status.setText(tr(TAKEN_NOTE))
 
     def changeEvent(self, event):
         if event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow():
@@ -1338,8 +1392,11 @@ def main():
     if mutex and ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
         if "--inicio" in sys.argv:
             return
+        config = load_config()
+        set_language(config["language"])
         QMessageBox.information(
-            None, APP_NAME, f"WallChanger ya está abierto. Pulsa {load_config()['hotkey']}.")
+            None, APP_NAME, tr("WallChanger ya está abierto. Pulsa {atajo}.",
+                               atajo=hotkey_text(config["hotkey"])))
         return
     window = App(quiet="--inicio" in sys.argv)  # la referencia mantiene viva la app
     application.exec()

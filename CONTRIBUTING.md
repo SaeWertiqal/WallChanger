@@ -24,7 +24,7 @@ No cambian tu fondo ni tu inicio con Windows. Lo visual se revisa abriendo la ap
 
 ## Cómo está organizado
 
-Toda la app está en `Mainpy.py`, en cinco partes:
+Los textos en inglés están en `textos.py` y el resto de la app en `Mainpy.py`, en cinco partes:
 
 1. **Windows:** fondo de pantalla, atajo global e inicio automático.
 2. **Imágenes:** lectura de la carpeta y miniaturas.
@@ -34,6 +34,9 @@ Toda la app está en `Mainpy.py`, en cinco partes:
 
 Para añadir una animación, ponla en `ANIMATIONS` y descríbela en `entrance`. Las pruebas
 comprueban que empiece oculta y termine en su sitio.
+
+Los textos nuevos se escriben en español dentro de `tr("…")` y se traducen en `ENGLISH`, en
+`textos.py`. Las pruebas fallan si falta o sobra una traducción.
 
 ## Crear el .exe
 

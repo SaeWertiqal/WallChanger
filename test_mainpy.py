@@ -1,14 +1,17 @@
 """Pruebas de la lógica. Ejecutar: .venv\\Scripts\\python -m unittest"""
 
+import ast
 import tempfile
 import unittest
 import winreg
 from pathlib import Path
+from string import Formatter
 from unittest import mock
 
 from PySide6.QtGui import QImage
 
 import Mainpy as app
+import textos
 
 
 class HotkeyTests(unittest.TestCase):
@@ -71,7 +74,7 @@ class FileTests(unittest.TestCase):
         app.CONFIG_PATH = self.folder / "ajustes" / "config.json"
         self.assertEqual(app.load_config(), app.DEFAULT_CONFIG)
         saved = {"folder": "C:\\Imágenes", "hotkey": "Ctrl+Alt+F", "position": [0.2, 0.8],
-                 "animation": "rebote", "speed": 1.5}
+                 "animation": "rebote", "speed": 1.5, "language": "en"}
         app.save_config(saved)
         self.assertEqual(app.load_config(), saved)
         for damaged in ("{", "[]", '{"position": 3}', '{"hotkey": null}'):
@@ -124,6 +127,48 @@ class StartupTests(unittest.TestCase):
         self.assertFalse(app.starts_with_windows())
         app.set_start_with_windows(True)
         self.assertTrue(app.starts_with_windows())
+
+
+class LanguageTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(textos.set_language, textos.language())
+
+    def texts_in_code(self):
+        """Todo lo que la app pasa por tr(), más los nombres guardados en tablas."""
+        tree = ast.parse(Path(app.__file__).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr":
+                if isinstance(node.args[0], ast.Constant):
+                    yield node.args[0].value
+        yield from app.ANIMATIONS.values()
+        yield from app.POSITIONS
+        yield from (app.RUNNING_NOTE, app.TAKEN_NOTE)
+
+    def test_every_text_is_translated_and_none_is_left_over(self):
+        self.assertEqual(set(self.texts_in_code()), set(textos.ENGLISH))
+
+    def test_translations_keep_the_same_data(self):
+        def fields(text):
+            return sorted(part[1] for part in Formatter().parse(text) if part[1])
+        for spanish, english in textos.ENGLISH.items():
+            self.assertEqual(fields(spanish), fields(english), spanish)
+
+    def test_language_follows_windows_unless_chosen(self):
+        for windows, expected in ((0x0C0A, "es"), (0x080A, "es"), (0x0409, "en"),
+                                  (0x0407, "en")):
+            with mock.patch.object(textos.ctypes, "windll") as windll:
+                windll.kernel32.GetUserDefaultUILanguage.return_value = windows
+                textos.set_language(None)
+                self.assertEqual(textos.language(), expected)
+                textos.set_language("es")
+                self.assertEqual(textos.tr("Ajustes"), "Ajustes")
+
+    def test_numbers_and_shortcuts_read_naturally(self):
+        textos.set_language("en")
+        self.assertEqual(app.speed_text(1.25), "1.25×")
+        self.assertEqual(app.hotkey_text("Ctrl+Espacio"), "Ctrl+Space")
+        textos.set_language("es")
+        self.assertEqual(app.speed_text(1.25), "1,25×")
 
 
 class LayoutTests(unittest.TestCase):

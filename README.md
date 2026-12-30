@@ -1,79 +1,79 @@
-<p align="center"><img src="assets/icon.png" width="112" alt="Logo de WallChanger"></p>
+<p align="center"><img src="assets/icon.png" width="112" alt="WallChanger logo"></p>
 <h1 align="center">WallChanger</h1>
-<p align="center">Cambia tu fondo de pantalla en Windows con un atajo, sin abrir la configuración.</p>
-<p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Descargar WallChanger.exe</b></a></p>
+<p align="center">Change your Windows wallpaper with a shortcut, without opening Settings.</p>
+<p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Download WallChanger.exe</b></a></p>
+<p align="center">English | <a href="README.es.md">Español</a></p>
 
-![Pop-up de WallChanger con siete fondos en forma de montaña](docs/imagenes/cordillera.png)
+![WallChanger pop-up showing seven wallpapers in the shape of a mountain](docs/imagenes/cordillera.png)
 
-*WallChanger is a free, open-source wallpaper picker for Windows. Drop PNG or JPG files
-into a folder, press Ctrl+Alt+W and choose one. The interface is in Spanish.*
+## How to use it
 
-## Cómo se usa
+1. Download `WallChanger.exe` and open it. There is nothing to install.
+2. Allow it to create your wallpaper folder (`Pictures\WallChanger`) or choose another one.
+3. Save your PNG or JPG images there. WallChanger finds them on its own.
+4. Press `Ctrl+Alt+W` and choose.
 
-1. Descarga `WallChanger.exe` y ábrelo. No hay que instalar nada.
-2. Da permiso para crear tu carpeta de fondos (`Imágenes\WallChanger`) o elige otra.
-3. Guarda ahí tus imágenes PNG o JPG. WallChanger las detecta solo.
-4. Pulsa `Ctrl+Alt+W` y elige.
-
-| Acción | Teclado | Mouse |
+| Action | Keyboard | Mouse |
 |---|---|---|
-| Abrir o cerrar | `Ctrl+Alt+W` | Clic en el icono junto al reloj |
-| Recorrer | `←` `→`, `Inicio`, `Fin` | Rueda |
-| Usar un fondo | `Enter` | Clic en la imagen |
-| Cerrar | `Esc` | Clic fuera |
-| Mover el pop-up | | Arrastrarlo |
+| Open or close | `Ctrl+Alt+W` | Click the icon next to the clock |
+| Browse | `←` `→`, `Home`, `End` | Wheel |
+| Use a wallpaper | `Enter` | Click the image |
+| Close | `Esc` | Click outside |
+| Move the pop-up | | Drag it |
 
-### Windows muestra un aviso al abrirlo
+### Windows shows a warning when you open it
 
-El `.exe` no tiene firma digital, que es un certificado de pago, así que Windows puede
-mostrar «Windows protegió su PC». Si lo descargaste de este repositorio, pulsa
-**Más información** y luego **Ejecutar de todas formas**. También puedes comparar el
-archivo con el SHA-256 publicado en cada versión:
+The `.exe` has no digital signature, which is a paid certificate, so Windows may show
+"Windows protected your PC". If you downloaded it from this repository, click **More info**
+and then **Run anyway**. You can also compare the file with the SHA-256 published with each
+release:
 
 ```powershell
 Get-FileHash .\WallChanger.exe
 ```
 
-O, si lo prefieres, [ejecútalo desde el código](#ejecutar-desde-el-código).
+Or, if you prefer, [run it from source](#run-from-source).
 
-## Personalización
+## Make it yours
 
-<img src="docs/imagenes/ajustes.png" width="380" alt="Ventana de ajustes" align="right">
+<img src="docs/imagenes/ajustes.png" width="380" alt="Settings window" align="right">
 
-- **Atajo de teclado:** el que quieras, con Ctrl, Alt o Win, o de F1 a F12.
-- **Posición:** nueve lugares, o arrastra el pop-up a cualquier sitio.
-- **Animación:** Cordillera, Rebote, Despliegue, Deslizar, Aparecer o ninguna.
-- **Velocidad:** de 0,25× a 3×.
-- **Inicio con Windows:** apagado hasta que lo actives.
+- **Keyboard shortcut:** any you like, with Ctrl, Alt or Win, or F1 to F12.
+- **Position:** nine spots, or drag the pop-up anywhere.
+- **Animation:** Ridge, Bounce, Unfold, Slide, Fade or none.
+- **Speed:** from 0.25× to 3×.
+- **Start with Windows:** off until you turn it on.
+- **Language:** English or Spanish. It starts in your Windows language, or in English if
+  that isn't Spanish; change it with ES / EN.
 
-Abre los ajustes con el engranaje del pop-up o con clic derecho en el icono junto al reloj.
+Open the settings with the gear in the pop-up, or by right-clicking the icon next to the
+clock.
 <br clear="right">
 
-## Privacidad
+## Privacy
 
-- No se conecta a internet, no tiene anuncios y no recoge datos.
-- Solo lee las imágenes de la carpeta que elijas. No las modifica ni las borra.
-- Guarda tus ajustes en `.wallchanger\config.json`, en tu carpeta de usuario.
-- Si activas el inicio con Windows, añade una entrada `WallChanger` al registro, en
+- It doesn't connect to the internet, show ads or collect data.
+- It only reads the images in the folder you choose. It never changes or deletes them.
+- Your settings are stored in `.wallchanger\config.json`, in your user folder.
+- If you turn on starting with Windows, it adds a `WallChanger` entry to the registry, in
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 
-**Para desinstalarlo:** desactiva el inicio con Windows en Ajustes, elige *Salir de
-WallChanger* y borra el `.exe` y la carpeta `.wallchanger`. Tus imágenes se quedan.
+**To uninstall it:** turn off starting with Windows in Settings, choose *Quit WallChanger*,
+then delete the `.exe` and the `.wallchanger` folder. Your images stay.
 
-## Problemas frecuentes
+## Troubleshooting
 
-- **No veo el icono:** está en la flecha `^` de la barra de tareas. Arrástralo fuera para
-  fijarlo.
-- **El atajo no abre nada:** otro programa puede estar usándolo. Cámbialo en Ajustes.
-- **Una imagen dice «No se puede leer»:** el archivo está dañado o no es PNG o JPG.
-- **Moví el `.exe` y ya no arranca con Windows:** vuelve a marcar la casilla en Ajustes.
+- **I can't see the icon:** it's behind the `^` arrow on the taskbar. Drag it out to pin it.
+- **The shortcut does nothing:** another program may be using it. Change it in Settings.
+- **An image says "Can't be read":** the file is damaged or isn't a PNG or JPG.
+- **I moved the `.exe` and it no longer starts with Windows:** tick the box in Settings again.
 
-Probado en Windows 11 con una pantalla al 100 %. Si algo falla con varios monitores o con
-la pantalla ampliada, [cuéntalo aquí](https://github.com/SaeWertiqal/WallChanger/issues).
+Tested on Windows 11 with one screen at 100% scaling. If something goes wrong with several
+monitors or a scaled display, [let us know](https://github.com/SaeWertiqal/WallChanger/issues).
 
-## Ejecutar desde el código
+## Run from source
 
-Necesitas Windows de 64 bits y Python 3.10 o superior.
+You need 64-bit Windows and Python 3.10 or later.
 
 ```powershell
 git clone https://github.com/SaeWertiqal/WallChanger.git
@@ -83,11 +83,11 @@ python -m venv .venv
 .venv\Scripts\python Mainpy.py
 ```
 
-Para crear el `.exe` o colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md). Las decisiones de
-diseño están en [docs/cordillera.md](docs/cordillera.md) y los cambios en
-[CHANGELOG.md](CHANGELOG.md).
+To build the `.exe` or contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) (in Spanish;
+issues and pull requests in English are welcome). See also the
+[changelog](CHANGELOG.md) and the [design notes](docs/cordillera.md), both in Spanish.
 
-## Licencia
+## License
 
-Código abierto con [licencia MIT](LICENSE). El `.exe` incluye Python y Qt, que tienen
-[sus propias licencias](licenses/README.md).
+Open source under the [MIT License](LICENSE). The `.exe` includes Python and Qt, which have
+[their own licenses](licenses/README.md).
