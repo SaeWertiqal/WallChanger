@@ -4,7 +4,7 @@
 <p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Download WallChanger.exe</b></a></p>
 <p align="center">English | <a href="README.es.md">Español</a></p>
 
-![WallChanger pop-up showing seven wallpapers in the shape of a mountain](docs/imagenes/cordillera.png)
+![WallChanger opens with Ctrl+Alt+W, moves through a mountain of wallpapers and changes the desktop with Enter](docs/imagenes/cordillera.gif)
 
 ## How to use it
 

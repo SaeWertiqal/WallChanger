@@ -4,7 +4,7 @@
 <p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Descargar WallChanger.exe</b></a></p>
 <p align="center"><a href="README.md">English</a> | Español</p>
 
-![Pop-up de WallChanger con siete fondos en forma de montaña](docs/imagenes/cordillera.es.png)
+![WallChanger se abre con Ctrl+Alt+W, recorre una montaña de fondos y cambia el escritorio con Enter](docs/imagenes/cordillera.es.gif)
 
 ## Cómo se usa
 
