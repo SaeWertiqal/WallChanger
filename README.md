@@ -53,7 +53,7 @@ gh attestation verify .\WallChanger.exe --repo SaeWertiqal/WallChanger
 - **Position:** nine spots, or drag the pop-up anywhere.
 - **Animation:** Ridge, Bounce, Unfold, Slide, Fade or none.
 - **Speed:** from 0.25× to 3×.
-- **Start with Windows:** off until you turn it on.
+- **Start with Windows:** off unless you turn it on, on the first screen or in Settings.
 - **Language:** English or Spanish. It starts in your Windows language, or in English if
   that isn't Spanish; change it with ES / EN.
 

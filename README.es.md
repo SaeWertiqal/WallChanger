@@ -53,7 +53,7 @@ gh attestation verify .\WallChanger.exe --repo SaeWertiqal/WallChanger
 - **Posición:** nueve lugares, o arrastra el pop-up a cualquier sitio.
 - **Animación:** Cordillera, Rebote, Despliegue, Deslizar, Aparecer o ninguna.
 - **Velocidad:** de 0,25× a 3×.
-- **Inicio con Windows:** apagado hasta que lo actives.
+- **Inicio con Windows:** apagado salvo que lo actives, al empezar o en Ajustes.
 - **Idioma:** español o inglés. Empieza en el de Windows; cámbialo con ES / EN.
 
 Abre los ajustes con el engranaje del pop-up o con clic derecho en el icono junto al reloj.

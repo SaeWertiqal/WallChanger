@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.2.0 (2026-12-30)
+
+- La primera pantalla permite elegir si WallChanger se abre al iniciar Windows. Viene sin
+  marcar y se puede cambiar en Ajustes.
+- Si el atajo ya está en uso la primera vez, el aviso ya no desaparece.
+- GitHub crea el `.exe` desde el código público y certifica su origen.
+
 ## 1.1.0 (2026-12-30)
 
 - La app está en español e inglés. Usa el idioma de Windows y puedes cambiarlo en Ajustes.

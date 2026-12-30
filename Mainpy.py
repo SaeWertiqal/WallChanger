@@ -43,7 +43,7 @@ except ImportError:
 from textos import LANGUAGES, language, set_language, tr
 
 APP_NAME = "WallChanger"
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 CONFIG_PATH = Path.home() / ".wallchanger" / "config.json"
 ASSETS = Path(__file__).resolve().parent / "assets"
 ICON_PATH = ASSETS / "icon.png"
@@ -190,6 +190,7 @@ class HotkeyListener:
         self.on_press = on_press  # se llama desde el hilo del atajo
         self.thread = None
         self.thread_id = None
+        self.active = False
 
     def start(self, hotkey):
         """Devuelve True si Windows aceptó el atajo."""
@@ -215,13 +216,15 @@ class HotkeyListener:
         self.thread = threading.Thread(target=listen, daemon=True)
         self.thread.start()
         ready.wait()
-        return bool(accepted)
+        self.active = bool(accepted)
+        return self.active
 
     def stop(self):
         if self.thread and self.thread.is_alive():
             user32.PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0)
             self.thread.join(timeout=2)
         self.thread = None
+        self.active = False
 
 
 # --------------------------------------------------------------------------
@@ -964,6 +967,7 @@ class App(QWidget):
         self.folder_missing = False
         self.capturing = False
         self.started = False
+        self.startup_wanted = False  # lo marcado en la primera pantalla, aún sin aplicar
         self.page = None
         self.count = self.status = self.shortcut = self.place_name = None
 
@@ -981,7 +985,7 @@ class App(QWidget):
         self.scanner = QTimer(self, interval=SCAN_EVERY_MS, timeout=self.watch_folder)
         if self.config["folder"]:
             self.start()
-            if not quiet and self.hotkey.thread:
+            if not quiet and self.hotkey.active:
                 self.tray.showMessage(
                     tr("WallChanger está activo"),
                     tr("Pulsa {atajo} para elegir tu fondo.",
@@ -1086,6 +1090,11 @@ class App(QWidget):
         layout.addSpacing(6)
         layout.addWidget(label(tr("Se creará en:"), "note"))
         layout.addWidget(path_label(str(folder)))
+        layout.addSpacing(10)
+        startup = QCheckBox(tr("Abrir WallChanger al iniciar Windows"))
+        startup.setChecked(self.startup_wanted)
+        startup.toggled.connect(lambda checked: setattr(self, "startup_wanted", checked))
+        layout.addWidget(startup)
         layout.addSpacing(14)
         allow = button(tr("Permitir y crear carpeta"),
                        lambda: self.accept_folder(folder), "main")
@@ -1116,9 +1125,12 @@ class App(QWidget):
             self.watch_folder()
             self.show_settings()
         else:
+            error = self.apply_startup() if self.startup_wanted else ""
             self.start()
-            if self.hotkey.thread:
+            if self.hotkey.active:  # si no, start() ya mostró Ajustes con el aviso
                 self.show_settings()
+            if error:
+                self.status.setText(error)
 
     def start(self):
         self.started = True
@@ -1199,13 +1211,19 @@ class App(QWidget):
         layout.addLayout(row(None, button(tr("Salir de WallChanger"), self.quit)))
         self.present()
 
-    def change_startup(self, box, enabled):
+    def apply_startup(self, enabled=True):
+        """Cambia el inicio con Windows. Devuelve el error para mostrarlo, o ""."""
         try:
             set_start_with_windows(enabled)
         except OSError as error:
+            return tr("No se pudo cambiar el inicio con Windows: {error}", error=error)
+        return ""
+
+    def change_startup(self, box, enabled):
+        error = self.apply_startup(enabled)
+        if error:
             box.setChecked(not enabled)
-            self.status.setText(tr(
-                "No se pudo cambiar el inicio con Windows: {error}", error=error))
+            self.status.setText(error)
             return
         self.status.setText(tr("Se abrirá al iniciar Windows.") if enabled
                             else tr("Ya no se abrirá al iniciar Windows."))
