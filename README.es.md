@@ -3,6 +3,7 @@
 <p align="center">Cambia tu fondo de pantalla en Windows con un atajo, sin abrir la configuración.</p>
 <p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Descargar WallChanger.exe</b></a></p>
 <p align="center"><a href="README.md">English</a> | Español</p>
+<p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml"><img src="https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml/badge.svg?branch=main" alt="Estado de la compilación"></a></p>
 
 ![WallChanger se abre con Ctrl+Alt+W, recorre una montaña de fondos y cambia el escritorio con Enter](docs/imagenes/cordillera.es.gif)
 
@@ -33,6 +34,16 @@ Get-FileHash .\WallChanger.exe
 ```
 
 O, si lo prefieres, [ejecútalo desde el código](#ejecutar-desde-el-código).
+
+### Comprueba que sale de este código
+
+GitHub crea todas las versiones posteriores a la 1.1.0 desde el código público, no desde el
+ordenador de nadie. Puedes [ver cada compilación](https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml)
+y, con [GitHub CLI](https://cli.github.com), confirmar que tu archivo salió de una:
+
+```powershell
+gh attestation verify .\WallChanger.exe --repo SaeWertiqal/WallChanger
+```
 
 ## Personalización
 

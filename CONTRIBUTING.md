@@ -46,6 +46,19 @@ Los textos nuevos se escriben en español dentro de `tr("…")` y se traducen en
 
 Queda en `dist\WallChanger.exe`. La versión sale de `__version__` en `Mainpy.py`.
 
+GitHub también lo crea con cada cambio: abre la ejecución en
+[Actions](https://github.com/SaeWertiqal/WallChanger/actions) y descárgalo de *Artifacts*.
+
+## Publicar una versión
+
+1. Cambia `__version__` en `Mainpy.py` y añade la versión a `CHANGELOG.md`.
+2. Con el cambio ya en `main`, crea y sube la etiqueta: `git tag v1.2.3` y
+   `git push origin v1.2.3`.
+3. GitHub prueba el código, crea el `.exe`, certifica su origen y deja un borrador en
+   *Releases*. Revísalo, prueba el `.exe` y pulsa *Publish release*.
+
+El `.exe` publicado sale siempre de ahí, nunca de un equipo personal.
+
 ## Enviar cambios
 
 Haz un *fork*, crea una rama, añade pruebas si cambias la lógica y abre un *pull request*

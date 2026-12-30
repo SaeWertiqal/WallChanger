@@ -3,6 +3,7 @@
 <p align="center">Change your Windows wallpaper with a shortcut, without opening Settings.</p>
 <p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/releases/latest"><b>Download WallChanger.exe</b></a></p>
 <p align="center">English | <a href="README.es.md">Español</a></p>
+<p align="center"><a href="https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml"><img src="https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml/badge.svg?branch=main" alt="Build status"></a></p>
 
 ![WallChanger opens with Ctrl+Alt+W, moves through a mountain of wallpapers and changes the desktop with Enter](docs/imagenes/cordillera.gif)
 
@@ -33,6 +34,16 @@ Get-FileHash .\WallChanger.exe
 ```
 
 Or, if you prefer, [run it from source](#run-from-source).
+
+### Check that it comes from this code
+
+Every version after 1.1.0 is built by GitHub from the public source, not on someone's
+computer. You can [watch each build](https://github.com/SaeWertiqal/WallChanger/actions/workflows/compilar.yml),
+and with [GitHub CLI](https://cli.github.com) confirm that your file came from one:
+
+```powershell
+gh attestation verify .\WallChanger.exe --repo SaeWertiqal/WallChanger
+```
 
 ## Make it yours
 
